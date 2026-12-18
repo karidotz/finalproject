@@ -1,0 +1,121 @@
+---
+title: "Waterborne Disease"
+format: html
+editor: visual
+---
+
+# Waterborne disease analysis
+
+## Investigative Objectives
+
+Waterborne pathogens are essential public health concerns worldwide. Diseases like Cholera, Hepatitis A, and norovirus are all caused by waterborne pathogens found in various bodies of water. The subtropical climate in Florida, with more than 1000 miles of coastline, makes the state especially vulnerable to the growth and spread of waterborne pathogens. The large population and high-volume of tourism at Florida also accelerated outbreak transmission (Rhoden et al., 2021). In this study, I aim to understand whether water exposure has an association on the number of outbreaks in Florida, from 2020 to 2023.
+
+```{r}
+data(waterborne, package="finalproject") # once package is installed
+```
+
+### Data Cleaning
+
+```{r}
+library(dplyr)
+library(ggplot2)
+data = bind_rows(waterborne)
+data <- data[,-c(1:4)] 
+  
+df <- data |> filter(state == "Florida",
+             year == c(2021, 2022, 2023))
+head(df)
+
+```
+
+### Descriptive Statistics
+
+We first retrieved the histogram of all illness cases caused from waterborne disease outbreaks in Florida and elsewhere in the U.S., from 2021 to 2023. Overall, we see a similar pattern: Illness cases are right-skewed with most outbreaks having low infection cases. This suggests an overall good disease control.
+
+```{r}
+
+df |> 
+  filter(!is.na(illnesses),
+         !is.na(water_exposure)) |> 
+  mutate(illnesses = as.numeric(illnesses)) |> 
+  ggplot(aes(illnesses)) +geom_histogram()+
+  labs(x = "Illness cases", y = "Count", title = "Distribution of Illness cases reported in Florida, 2021-2023")+
+  theme_classic()
+
+
+data |> 
+  filter(!is.na(illnesses),
+         !is.na(water_exposure),
+         year == c("2021", "2022", "2023"),
+         state != "Florida") |> 
+  mutate(illnesses = as.numeric(illnesses)) |> 
+  ggplot(aes(illnesses)) +
+  geom_histogram()+
+  labs(x = "Illness cases", y = "Count", title = "Distribution of Illness cases reported in the U.S. (except Florida), 2021-2023")+
+  theme_classic()
+
+```
+
+To better understand if specific water exposure or type contributed more to outbreak and infection cases, I conducted more analyses focusing on outbreaks in Florida from 2021 to 2023. After removing NA values in illnesses and information on water exposure, we calculated the frequencies of cases by each exposure type, as well as the average, median, and maximum number of illnesses caused from the outbreak. The top 3 types of water exposure with highest frequencies over the past 3 years are: Drinking water and recreational water (treated, followed by untreated).
+
+```{r}
+exposure_sum <- df |> 
+  filter(!is.na(illnesses),
+         !is.na(water_exposure)) |> 
+  mutate(water_exposure = as.factor(water_exposure),
+         illnesses= as.numeric(illnesses)) |> 
+  group_by(water_exposure) |> 
+  summarise(count = n(),
+            mean = mean(illnesses),
+            median = median(illnesses),
+            max = max(illnesses)) |> 
+  arrange(desc(count)) |> slice_head(n=10)
+  # extract top 3 water exposures with most frequencies
+  exposure_sum <- exposure_sum[1:3,]
+  exposure_sum
+```
+
+From the graphs below, we observed that treated recreational water has caused the highest number of outbreaks in the 2021-2023 period in Florida, followed bydrinking water and untreated recreational water. Comparing the median number of illness cases caused from these outbreaks, outbreaks from drinking have higher median value than recreational water.
+
+```{r}
+  ggplot(exposure_sum, aes(x = water_exposure))+
+  geom_col(aes(y = count), alpha = 0.6, fill = "lightblue")+
+    labs(x = "Water exposure", 
+         y = "Count",
+         title = "Number of Outbreaks by Water Exposure Type, Florida, 2021-2023")+
+    theme_classic()
+
+  ggplot(exposure_sum, aes(x = water_exposure))+
+    geom_point(aes(y = mean, color = "Mean"), size = 2)+
+    geom_point(aes(y = median, color = "Median"), size = 2)+
+    labs(x = "Water Exposure", 
+         y = "Number of Illness Cases",
+         title = "Number of Illness Cases from Waterborne Pathogens, Florida, 2021-2023")+
+    theme_classic()
+```
+
+### Methods
+
+To examine the effect of water type on the number of infection cases from each outbreak, I fitted a Poisson regression model on our data looking for the Incidence Rate Ratio. In addition to water exposure type, we accounted for covariates like setting, and year. In addition, I evaluated the over-dispersion parameter of the model. A Poisson Model should be a good fit given that over-dispersion was not observed.
+
+### Results and Limitations
+
+The summary of the Poisson regression model is printed below, with corresponding estimated IRRs and their 95% CIs. I didn't observe any statistically significant (p-value \< 0.05) associations between water types and the number of infection cases. Given the small number of outbreaks in our dataset, it is possible that potential differences were masked by the small sample size. In the future, I would love to expand the study to a longer time frame and account for time-varying factors such as seasonality and changes in policies.
+
+```{r}
+# Poisson
+df <- df |> mutate(illnesses = as.numeric(illnesses))
+m1 <- glm(illnesses ~ water_type + setting + factor(year), family = poisson, data = df)
+summary(m1)
+
+# Check overdispersion 
+sum(residuals(m1, type = "pearson")^2) / m1$df.residual
+
+# Incidence rate ratios with CIs
+exp(cbind(IRR = coef(m1), 
+          confint(m1)))
+```
+
+### References
+
+Rhoden, K., Alonso, J., Carmona, M., Pham, M., & Barnes, A. N. (2021). Twenty years of waterborne and related disease reports in Florida, USA. *One Health*, *13*, Article 100294. https://doi.org/10.1016/j.onehlt.2021.100294
