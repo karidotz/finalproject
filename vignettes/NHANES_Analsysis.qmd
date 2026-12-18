@@ -1,7 +1,8 @@
 ---
-title: "Socioecnomic Factors on the Age at Diabetes Diagnosis"
+title: "NHANES Analysis"
 format: html
 editor: visual
+author: Kari Zhou
 ---
 
 ### Investigative Objectives
@@ -12,7 +13,7 @@ While the study focused on incidence rates of diabetes, few studies have dealt w
 
 ### Data Cleaning
 
-```{r}
+```{r include = FALSE}
 library(ggplot2)
 library(purrr)
 library(NHANES)
@@ -41,6 +42,39 @@ d <- NHANESraw %>%
               SDMVPSU, SDMVSTRA)
 
 adults <- d %>% filter(age >= 18, !is.na(diab), wt > 0)
+
+```
+
+```{r eval=FALSE}
+library(ggplot2)
+library(purrr)
+library(NHANES)
+library(dplyr)
+library(tidyr)
+library(survey) 
+library(survival)
+data(NHANES)
+d <- NHANESraw %>%   
+  mutate(
+    wt     = WTMEC2YR / 2,   # two survey cycles
+    diab  = as.factor(as.integer(Diabetes == "Yes")),
+    time   = ifelse(diab == 1, DiabetesAge, Age),
+    income = cut(HHIncomeMid, c(0, 20000, 45000, 75000, Inf),
+                 labels = c("<20k", "20-45k", "45-75k", "75k+")),
+    race = as.factor(Race1), 
+    education = as.factor(Education),
+    smoking = as.factor(as.integer(Smoke100 =="Yes")),
+    alcohol = as.factor(as.integer(Alcohol12PlusYr == "Yes")),
+    exercise = as.factor(as.integer(PhysActive == "Yes")),
+    sex = as.factor(as.integer(Sex == "female")),
+    age = as.numeric(Age)
+  ) |> select(wt, diab, time, # time: age at diagnosis 
+              race, sex, BMI, age, 
+              income, education, exercise, alcohol, smoking, education,
+              SDMVPSU, SDMVSTRA)
+
+adults <- d %>% filter(age >= 18, !is.na(diab), wt > 0)
+
 ```
 
 I checked the proportion of missingness in each covariate and the percentage was documented below:

@@ -23,11 +23,11 @@ $`X_i = 1`$ for individuals who reported with smoking history of 12+
 years, and $`0`$ otherwise. Education and household income will be
 examined as categorical variables. Physical activeness is a
 self-reported binary variable coded as “yes” or “no” and will remain a
-binary variable in our analysis. I am hoping to build a regression model
-to explore potential effects of socioeconomic factors on the time when
-people develop diabetes. If time allows, I would like to examine if
-there’s any significant difference in these risk factors, between
-diabetes and non-diabetes patients.
+binary variable in our analysis. I am hoping to build a Cox PH and
+regression model to explore potential effects of socioeconomic factors
+on the time when people develop diabetes. If time allows, I would like
+to examine if there’s any significant difference in these risk factors,
+between diabetes and non-diabetes patients.
 
 Another question that I’m interested in will be based on the waterborne
 data set. Out of all confirmed waterborne pathogens collected from 2020
